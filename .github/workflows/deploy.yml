@@ -1,0 +1,29 @@
+name: Deploy Firebase rules
+
+# Deploys Firestore + Storage security rules on pushes to main. The Next.js app
+# itself is built and deployed automatically by Vercel (GitHub integration), so
+# this workflow only syncs the security rules.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "firestore.rules"
+      - "storage.rules"
+      - "firebase.json"
+
+jobs:
+  deploy-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy Firestore + Storage rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          npm i -g firebase-tools
+          echo "$FIREBASE_SERVICE_ACCOUNT_KEY" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          firebase deploy --only firestore:rules,storage \
+            --project "$FIREBASE_PROJECT_ID" --non-interactive

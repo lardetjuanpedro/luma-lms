@@ -1,0 +1,105 @@
+{
+  "common": {
+    "loading": "Loading…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "submit": "Submit",
+    "close": "Close",
+    "back": "Back",
+    "saved": "Saved",
+    "error": "Something went wrong"
+  },
+  "nav": {
+    "home": "Home",
+    "courses": "Courses",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "admin": "Admin",
+    "teacher": "Teacher",
+    "student": "Student"
+  },
+  "landing": {
+    "cta": "Browse courses",
+    "viewAll": "View all courses"
+  },
+  "auth": {
+    "title": "Welcome",
+    "subtitle": "Sign in to continue",
+    "google": "Continue with Google",
+    "signingIn": "Signing in…"
+  },
+  "admin": {
+    "title": "Admin dashboard",
+    "designer": "Visual designer",
+    "users": "User management",
+    "settings": "Settings",
+    "courses": "All courses",
+    "totalUsers": "Users",
+    "totalCourses": "Courses",
+    "totalCertificates": "Certificates"
+  },
+  "teacher": {
+    "title": "Teacher dashboard",
+    "myCourses": "My courses",
+    "newCourse": "New course",
+    "title_field": "Title",
+    "description_field": "Description",
+    "published": "Published",
+    "enrolments": "Enrolments",
+    "pending": "Pending",
+    "approve": "Approve"
+  },
+  "student": {
+    "title": "Student dashboard",
+    "myCourses": "My courses",
+    "progress": "Progress & feedback",
+    "certificates": "Certificates",
+    "noCourses": "You are not enrolled in any course yet"
+  },
+  "courses": {
+    "title": "Courses",
+    "empty": "No courses available yet",
+    "enrol": "Request enrolment",
+    "enrolled": "Enrolled",
+    "pendingApproval": "Pending approval",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "open": "Open course",
+    "generateCertificate": "Generate certificate",
+    "downloadCertificate": "Download certificate",
+    "modules": "Modules",
+    "lectures": "Lectures",
+    "exercises": "Exercises",
+    "forum": "Forum",
+    "chat": "Chat",
+    "feedback": "Feedback"
+  },
+  "forum": {
+    "newThread": "New thread",
+    "threadTitle": "Thread title",
+    "reply": "Reply",
+    "post": "Post",
+    "empty": "No threads yet"
+  },
+  "chat": {
+    "placeholder": "Type a message…",
+    "send": "Send"
+  },
+  "builder": {
+    "palette": "Blocks",
+    "inspector": "Inspector",
+    "nothingSelected": "Select a block to edit its properties",
+    "undo": "Undo",
+    "redo": "Redo",
+    "save": "Save",
+    "saving": "Saving…",
+    "locale": "Locale"
+  },
+  "errors": {
+    "forbidden": "You do not have permission to view this page",
+    "notEnrolled": "You must be enrolled to access this content"
+  }
+}

@@ -1,0 +1,48 @@
+rules_version = '2';
+
+// ---------------------------------------------------------------------------
+// Cloud Storage rules.
+// - `branding/`      : admin-only uploads, size + type validated.
+// - `courses/`       : course owner (teacher) or admin may upload assets.
+// - everything else  : denied (uploads go through the Admin SDK on the server
+//                      when a privileged, validated path is required).
+// ---------------------------------------------------------------------------
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && (request.auth.token.role == 'admin'
+            || (firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+                && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+    }
+
+    function isCourseOwner(courseId) {
+      return isSignedIn()
+        && firestore.get(/databases/(default)/documents/courses/$(courseId)).data.ownerUid == request.auth.uid;
+    }
+
+    // Branding assets (favicon, logo) are public to read and admin-only to write.
+    match /branding/{file} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|webp|x-icon|vnd.microsoft.icon)');
+    }
+
+    // Course assets.
+    match /courses/{courseId}/{file} {
+      allow read: if true;
+      allow write: if isAdmin() || isCourseOwner(courseId);
+    }
+
+    // Default deny.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

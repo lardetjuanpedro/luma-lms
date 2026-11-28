@@ -1,0 +1,209 @@
+rules_version = '2';
+
+// ---------------------------------------------------------------------------
+// Firestore security rules.
+//
+// Design principle: the CLIENT may only write what the RBAC matrix allows for
+// its own actions (enrol, post, chat, submit). Every privileged mutation
+// (role changes, page schemas, settings, certificates) is performed by the
+// Admin SDK on the server and is therefore blocked here for direct clients.
+//
+// Role resolution reads the authoritative role from users/{uid}.role and also
+// accepts the `role` custom claim set by the Admin SDK, so a role change takes
+// effect in rules the moment the claim is refreshed, without waiting for a
+// Firestore document read.
+// ---------------------------------------------------------------------------
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function currentUid() {
+      return request.auth.uid;
+    }
+
+    function currentRole() {
+      let doc = get(/databases/$(database)/documents/users/$(request.auth.uid));
+      return doc.exists ? doc.data.role : null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && (request.auth.token.role == 'admin' || currentRole() == 'admin');
+    }
+
+    function isTeacher() {
+      return isSignedIn()
+        && (request.auth.token.role == 'teacher' || currentRole() == 'teacher');
+    }
+
+    function isStudent() {
+      return isSignedIn() && currentRole() == 'student';
+    }
+
+    function course(courseId) {
+      return get(/databases/$(database)/documents/courses/$(courseId)).data;
+    }
+
+    function courseIsPublished(courseId) {
+      return course(courseId).published == true;
+    }
+
+    function isCourseOwner(courseId) {
+      return course(courseId).ownerUid == currentUid();
+    }
+
+    function isEnrolled(courseId) {
+      return course(courseId).enrolledStudentUids.hasAny([currentUid()]);
+    }
+
+    // May the caller read the content of a course (modules, lectures, forums)?
+    function canReadCourseContent(courseId) {
+      return courseIsPublished(courseId) || isAdmin()
+        || (isTeacher() && isCourseOwner(courseId))
+        || (isStudent() && isEnrolled(courseId));
+    }
+
+    // ── Users ──────────────────────────────────────────────────────────────
+    match /users/{userId} {
+      allow read: if isSignedIn() && (userId == currentUid() || isAdmin());
+
+      // A new user may create their own profile, but ONLY as a student.
+      // This blocks privilege escalation through direct Firestore writes;
+      // the canonical creation path is the server-side /api/auth/session route.
+      allow create: if isSignedIn()
+        && userId == currentUid()
+        && request.resource.data.role == 'student'
+        && request.resource.data.enrolledCourses is list;
+
+      // Users may edit their own cosmetic fields, never their role.
+      allow update: if isSignedIn()
+        && userId == currentUid()
+        && request.resource.data.role == resource.data.role
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']);
+
+      allow delete: if isAdmin();
+    }
+
+    // ── Settings (public branding, enabled locales) ────────────────────────
+    match /settings/{doc} {
+      allow read: if true;         // brand name/favicon are public; no secrets live here
+      allow write: if isAdmin();
+    }
+
+    // ── Page schemas (landing + dashboards) ────────────────────────────────
+    match /pages/{pageId} {
+      allow read: if true;         // rendered server-side; public landing is data-driven
+      allow write: if isAdmin();
+    }
+
+    // ── Courses ────────────────────────────────────────────────────────────
+    match /courses/{courseId} {
+      allow read: if courseIsPublished(courseId) || isAdmin()
+        || (isTeacher() && isCourseOwner(courseId));
+
+      // Teachers create their own courses; ownership cannot be spoofed.
+      allow create: if (isTeacher() && request.resource.data.ownerUid == currentUid())
+        || isAdmin();
+
+      // Teachers own their courses; the Admin SDK is the only path that may
+      // transfer ownership (ownerUid is pinned on client writes).
+      allow update: if isAdmin()
+        || (isTeacher()
+            && resource.data.ownerUid == currentUid()
+            && request.resource.data.ownerUid == resource.data.ownerUid);
+
+      allow delete: if isAdmin();
+
+      // Modules and lectures
+      match /modules/{moduleId} {
+        allow read: if canReadCourseContent(courseId);
+        allow write: if isAdmin() || (isTeacher() && isCourseOwner(courseId));
+
+        match /lectures/{lectureId} {
+          allow read: if canReadCourseContent(courseId);
+          allow write: if isAdmin() || (isTeacher() && isCourseOwner(courseId));
+        }
+      }
+
+      // Exercises
+      match /exercises/{exerciseId} {
+        allow read: if canReadCourseContent(courseId);
+        allow write: if isAdmin() || (isTeacher() && isCourseOwner(courseId));
+      }
+
+      // Forums (threads + posts)
+      match /forums/{threadId} {
+        allow read: if canReadCourseContent(courseId);
+        allow create: if isAdmin() || (isTeacher() && isCourseOwner(courseId))
+          || (isStudent() && isEnrolled(courseId));
+        allow update, delete: if isAdmin()
+          || (isTeacher() && isCourseOwner(courseId))
+          || (resource.data.authorUid == currentUid());
+
+        match /posts/{postId} {
+          allow read: if canReadCourseContent(courseId);
+          allow create: if isAdmin() || (isTeacher() && isCourseOwner(courseId))
+            || (isStudent() && isEnrolled(courseId));
+          allow update, delete: if isAdmin()
+            || (isTeacher() && isCourseOwner(courseId))
+            || (resource.data.authorUid == currentUid());
+        }
+      }
+    }
+
+    // ── Course chat (per-course message board) ─────────────────────────────
+    match /chats/{courseId}/messages/{messageId} {
+      allow read, create: if isAdmin()
+        || (isTeacher() && isCourseOwner(courseId))
+        || (isStudent() && isEnrolled(courseId));
+      allow update, delete: if isAdmin()
+        || (resource.data.authorUid == currentUid());
+    }
+
+    // ── Student progress / submissions ─────────────────────────────────────
+    match /users/{uid}/progress/{progressId} {
+      allow read: if isSignedIn()
+        && (uid == currentUid() || isAdmin() || isTeacher());
+
+      // A student creates their own submission in the "submitted" state only.
+      allow create: if isSignedIn()
+        && uid == currentUid()
+        && request.resource.data.status == 'submitted'
+        && request.resource.data.score == null;
+
+      // Students may only keep their own submission "submitted" (no self
+      // grading, no touching feedback). Teachers/admins grade and comment.
+      allow update: if isSignedIn() && (
+        (uid == currentUid()
+          && request.resource.data.status == 'submitted'
+          && request.resource.data.score == null
+          && request.resource.data.feedback == null)
+        || isAdmin() || isTeacher()
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ── Certificates ───────────────────────────────────────────────────────
+    match /certificates/{certId} {
+      allow read: if true;   // publicly verifiable by ID
+      allow create, update, delete: if false; // server-side (Admin SDK) only
+    }
+
+    // ── Notifications ──────────────────────────────────────────────────────
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn() && resource.data.recipientUid == currentUid();
+      allow create: if isSignedIn() && request.resource.data.recipientUid == currentUid();
+      allow write: if isAdmin() || isTeacher();
+      allow delete: if isAdmin();
+    }
+
+    // Deny anything else by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

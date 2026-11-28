@@ -1,0 +1,105 @@
+{
+  "common": {
+    "loading": "Cargando…",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "create": "Crear",
+    "submit": "Enviar",
+    "close": "Cerrar",
+    "back": "Volver",
+    "saved": "Guardado",
+    "error": "Algo salió mal"
+  },
+  "nav": {
+    "home": "Inicio",
+    "courses": "Cursos",
+    "signIn": "Iniciar sesión",
+    "signOut": "Cerrar sesión",
+    "admin": "Administrador",
+    "teacher": "Docente",
+    "student": "Estudiante"
+  },
+  "landing": {
+    "cta": "Explorar cursos",
+    "viewAll": "Ver todos los cursos"
+  },
+  "auth": {
+    "title": "Bienvenido",
+    "subtitle": "Inicia sesión para continuar",
+    "google": "Continuar con Google",
+    "signingIn": "Iniciando sesión…"
+  },
+  "admin": {
+    "title": "Panel de administración",
+    "designer": "Diseñador visual",
+    "users": "Gestión de usuarios",
+    "settings": "Configuración",
+    "courses": "Todos los cursos",
+    "totalUsers": "Usuarios",
+    "totalCourses": "Cursos",
+    "totalCertificates": "Certificados"
+  },
+  "teacher": {
+    "title": "Panel docente",
+    "myCourses": "Mis cursos",
+    "newCourse": "Nuevo curso",
+    "title_field": "Título",
+    "description_field": "Descripción",
+    "published": "Publicado",
+    "enrolments": "Inscripciones",
+    "pending": "Pendientes",
+    "approve": "Aprobar"
+  },
+  "student": {
+    "title": "Panel del estudiante",
+    "myCourses": "Mis cursos",
+    "progress": "Progreso y comentarios",
+    "certificates": "Certificados",
+    "noCourses": "Aún no estás inscrito en ningún curso"
+  },
+  "courses": {
+    "title": "Cursos",
+    "empty": "Aún no hay cursos disponibles",
+    "enrol": "Solicitar inscripción",
+    "enrolled": "Inscrito",
+    "pendingApproval": "Pendiente de aprobación",
+    "approved": "Aprobado",
+    "rejected": "Rechazado",
+    "open": "Abrir curso",
+    "generateCertificate": "Generar certificado",
+    "downloadCertificate": "Descargar certificado",
+    "modules": "Módulos",
+    "lectures": "Clases",
+    "exercises": "Ejercicios",
+    "forum": "Foro",
+    "chat": "Chat",
+    "feedback": "Comentarios"
+  },
+  "forum": {
+    "newThread": "Nuevo hilo",
+    "threadTitle": "Título del hilo",
+    "reply": "Responder",
+    "post": "Publicar",
+    "empty": "Aún no hay hilos"
+  },
+  "chat": {
+    "placeholder": "Escribe un mensaje…",
+    "send": "Enviar"
+  },
+  "builder": {
+    "palette": "Bloques",
+    "inspector": "Inspector",
+    "nothingSelected": "Selecciona un bloque para editar sus propiedades",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "locale": "Idioma"
+  },
+  "errors": {
+    "forbidden": "No tienes permiso para ver esta página",
+    "notEnrolled": "Debes estar inscrito para acceder a este contenido"
+  }
+}
